@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Radiopaedia Study Assistant</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">Rx</div>
+        <div>
+          <h1>Radiopaedia</h1>
+          <span>Study Assistant</span>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-btn active" data-tab="flashcards">Flashcards</button>
+        <button class="nav-btn" data-tab="quiz">Modo Quiz</button>
+        <button class="nav-btn" data-tab="explorer">Explorar Radiopaedia</button>
+        <button class="nav-btn" data-tab="oauth">API &amp; OAuth</button>
+      </nav>
+
+      <div class="sidebar-stats">
+        <div class="stat-box">
+          <span class="stat-label">Tarjetas</span>
+          <strong id="stat-total">0</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Dominadas</span>
+          <strong id="stat-mastered">0</strong>
+        </div>
+      </div>
+
+      <div class="api-pill" id="api-status-pill">
+        <span class="dot offline"></span>
+        <span id="api-status-text">OAuth sin conectar</span>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <!-- FLASHCARDS TAB -->
+      <section id="tab-flashcards" class="tab-panel active">
+        <header class="panel-header">
+          <div>
+            <h2>Flashcards de Radiología</h2>
+            <p>Repaso activo con repetición espaciada por sistema y modalidad.</p>
+          </div>
+          <div class="header-actions">
+            <select id="filter-system">
+              <option value="all">Todos los sistemas</option>
+              <option value="Torax">Tórax</option>
+              <option value="Neuro">Neuro</option>
+              <option value="Abdomen">Abdomen</option>
+              <option value="Musculoesqueletico">Musculoesquelético</option>
+            </select>
+            <button class="btn secondary" id="btn-new-card">+ Nueva tarjeta</button>
+          </div>
+        </header>
+
+        <div class="flashcard-stage">
+          <div class="flashcard" id="flashcard">
+            <div class="flashcard-face front">
+              <div class="card-meta">
+                <span class="badge" id="card-system">Tórax</span>
+                <span class="badge modality" id="card-modality">RX / TC</span>
+              </div>
+              <h3 id="card-question">Cargando...</h3>
+              <p class="hint">Haz clic en la tarjeta o presiona <kbd>Espacio</kbd> para ver la respuesta</p>
+            </div>
+            <div class="flashcard-face back">
+              <div class="card-meta">
+                <span class="badge success">Diagnóstico / Hallazgos</span>
+              </div>
+              <h3 id="card-answer">...</h3>
+              <p id="card-notes" class="card-notes"></p>
+              <a id="card-link" href="#" target="_blank" rel="noopener" class="external-link">Ver en Radiopaedia ↗</a>
+            </div>
+          </div>
+
+          <div class="rating-bar" id="rating-bar">
+            <button class="btn rate-again" data-rate="again">Repetir</button>
+            <button class="btn rate-good" data-rate="good">Bien</button>
+            <button class="btn rate-easy" data-rate="easy">Fácil</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- QUIZ TAB -->
+      <section id="tab-quiz" class="tab-panel">
+        <header class="panel-header">
+          <div>
+            <h2>Modo Quiz</h2>
+            <p>Pon a prueba tu diagnóstico diferencial con casos de alto rendimiento.</p>
+          </div>
+          <div class="quiz-score">Aciertos: <strong id="quiz-score">0 / 0</strong></div>
+        </header>
+
+        <div class="quiz-card" id="quiz-container">
+          <div class="card-meta">
+            <span class="badge" id="quiz-system">Sistema</span>
+            <span class="badge modality" id="quiz-modality">Modalidad</span>
+          </div>
+          <h3 id="quiz-question">Pregunta...</h3>
+          <div class="quiz-options" id="quiz-options"></div>
+          <div class="quiz-feedback" id="quiz-feedback"></div>
+          <button class="btn primary hidden" id="btn-next-quiz">Siguiente pregunta →</button>
+        </div>
+      </section>
+
+      <!-- EXPLORER TAB -->
+      <section id="tab-explorer" class="tab-panel">
+        <header class="panel-header">
+          <div>
+            <h2>Explorar Radiopaedia</h2>
+            <p>Busca casos y artículos directamente en Radiopaedia.org o consulta tu endpoint API.</p>
+          </div>
+        </header>
+
+        <div class="search-bar">
+          <input type="text" id="search-input" placeholder="Ej. pneumothorax, glioblastoma, appendicitis..." />
+          <select id="search-scope">
+            <option value="cases">Casos</option>
+            <option value="articles">Artículos</option>
+            <option value="all">Todo</option>
+          </select>
+          <button class="btn primary" id="btn-search">Buscar en Radiopaedia</button>
+        </div>
+
+        <div class="quick-topics">
+          <span>Temas rápidos:</span>
+          <button class="chip" data-q="pneumothorax">Pneumothorax</button>
+          <button class="chip" data-q="subdural hematoma">Subdural Hematoma</button>
+          <button class="chip" data-q="pulmonary embolism">Pulmonary Embolism</button>
+          <button class="chip" data-q="aortic dissection">Aortic Dissection</button>
+          <button class="chip" data-q="appendicitis">Appendicitis</button>
+        </div>
+
+        <div class="explorer-grid" id="explorer-results">
+          <div class="empty-state">
+            Escribe un término arriba para abrir la búsqueda en Radiopaedia o probar una consulta autenticada a la API.
+          </div>
+        </div>
+      </section>
+
+      <!-- OAUTH TAB -->
+      <section id="tab-oauth" class="tab-panel">
+        <header class="panel-header">
+          <div>
+            <h2>Configuración API &amp; OAuth 2.0</h2>
+            <p>Tu aplicación <strong>Radiopaedia Study Assistant</strong> ya está preconfigurada en el servidor local.</p>
+          </div>
+        </header>
+
+        <div class="oauth-card">
+          <div class="kv-row">
+            <span>Application ID:</span>
+            <code id="oauth-client-id">Cargando...</code>
+          </div>
+          <div class="kv-row">
+            <span>Redirect URI:</span>
+            <code>urn:ietf:wg:oauth:2.0:oob</code>
+          </div>
+          <div class="kv-row">
+            <span>Estado:</span>
+            <strong id="oauth-state">Desconectado</strong>
+          </div>
+
+          <hr />
+
+          <h3>1. Obtener código de autorización</h3>
+          <p class="muted">En tu página de aplicación de Radiopaedia, haz clic en el botón verde <strong>Authorize</strong> y copia el código generado.</p>
+
+          <h3>2. Canjear código por Access Token</h3>
+          <div class="oauth-form">
+            <input type="text" id="oauth-code-input" placeholder="Pega aquí tu Authorization Code (ej. cc56cd14...)" />
+            <button class="btn primary" id="btn-exchange-code">Conectar OAuth</button>
+            <button class="btn secondary" id="btn-refresh-token">Refrescar Token</button>
+          </div>
+          <pre id="oauth-log" class="console-log">Esperando acción...</pre>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL NUEVA TARJETA -->
+  <div class="modal hidden" id="card-modal">
+    <div class="modal-content">
+      <h3>Nueva Tarjeta de Estudio</h3>
+      <label>Sistema
+        <select id="new-system">
+          <option value="Torax">Tórax</option>
+          <option value="Neuro">Neuro</option>
+          <option value="Abdomen">Abdomen</option>
+          <option value="Musculoesqueletico">Musculoesquelético</option>
+        </select>
+      </label>
+      <label>Modalidad
+        <input type="text" id="new-modality" placeholder="Ej. TC con contraste" />
+      </label>
+      <label>Pregunta / Caso clínico
+        <textarea id="new-question" rows="3" placeholder="Describe los hallazgos o la pregunta..."></textarea>
+      </label>
+      <label>Respuesta / Diagnóstico
+        <input type="text" id="new-answer" placeholder="Ej. Disección aórtica tipo A" />
+      </label>
+      <label>Notas clave
+        <textarea id="new-notes" rows="2" placeholder="Signos radiológicos clave..."></textarea>
+      </label>
+      <label>URL de Radiopaedia (opcional)
+        <input type="url" id="new-url" placeholder="https://radiopaedia.org/cases/..." />
+      </label>
+      <div class="modal-actions">
+        <button class="btn secondary" id="btn-cancel-card">Cancelar</button>
+        <button class="btn primary" id="btn-save-card">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

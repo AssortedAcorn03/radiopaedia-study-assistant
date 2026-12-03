@@ -1,0 +1,12 @@
+{
+  "name": "radiopaedia-study-assistant",
+  "version": "1.0.0",
+  "description": "Web app de estudio de radiología con Flashcards, Quiz y soporte OAuth para Radiopaedia.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
