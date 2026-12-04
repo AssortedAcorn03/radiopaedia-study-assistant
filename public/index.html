@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Radiopaedia Study Assistant</title>
   <link rel="stylesheet" href="styles.css" />
+  <!-- Librerías cliente para leer archivos PDF y Word (.docx) directamente en el navegador -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js" defer></script>
 </head>
 <body>
   <div class="app-shell">
@@ -19,6 +22,7 @@
 
       <nav class="nav">
         <button class="nav-btn active" data-tab="flashcards">Flashcards</button>
+        <button class="nav-btn" data-tab="notes">📄 Subir Apuntes <span class="nav-pill">Nuevo</span></button>
         <button class="nav-btn" data-tab="quiz">Modo Quiz</button>
         <button class="nav-btn" data-tab="explorer">Explorar Radiopaedia</button>
         <button class="nav-btn" data-tab="oauth">API &amp; OAuth</button>
@@ -36,8 +40,8 @@
       </div>
 
       <div class="api-pill" id="api-status-pill">
-        <span class="dot offline"></span>
-        <span id="api-status-text">OAuth sin conectar</span>
+        <span class="dot online"></span>
+        <span id="api-status-text">Modo Web Público</span>
       </div>
     </aside>
 
@@ -47,11 +51,12 @@
         <header class="panel-header">
           <div>
             <h2>Flashcards de Radiología</h2>
-            <p>Repaso activo con repetición espaciada por sistema y modalidad.</p>
+            <p>Repaso activo con repetición espaciada por sistema, modalidad y tus propios apuntes.</p>
           </div>
           <div class="header-actions">
             <select id="filter-system">
-              <option value="all">Todos los sistemas</option>
+              <option value="all">Todas las tarjetas</option>
+              <option value="notes">📄 Solo mis apuntes</option>
               <option value="Torax">Tórax</option>
               <option value="Neuro">Neuro</option>
               <option value="Abdomen">Abdomen</option>
@@ -62,22 +67,27 @@
         </header>
 
         <div class="flashcard-stage">
+          <div class="card-counter" id="card-counter">Tarjeta 1 de 6</div>
           <div class="flashcard" id="flashcard">
             <div class="flashcard-face front">
               <div class="card-meta">
                 <span class="badge" id="card-system">Tórax</span>
                 <span class="badge modality" id="card-modality">RX / TC</span>
+                <span class="badge notes-tag hidden" id="card-notes-badge">De tus apuntes</span>
               </div>
               <h3 id="card-question">Cargando...</h3>
               <p class="hint">Haz clic en la tarjeta o presiona <kbd>Espacio</kbd> para ver la respuesta</p>
             </div>
             <div class="flashcard-face back">
               <div class="card-meta">
-                <span class="badge success">Diagnóstico / Hallazgos</span>
+                <span class="badge success">Diagnóstico / Respuesta</span>
               </div>
               <h3 id="card-answer">...</h3>
               <p id="card-notes" class="card-notes"></p>
-              <a id="card-link" href="#" target="_blank" rel="noopener" class="external-link">Ver en Radiopaedia ↗</a>
+              <div class="card-links-row">
+                <a id="card-link" href="#" target="_blank" rel="noopener" class="external-link">📘 Ver Artículo en Radiopaedia ↗</a>
+                <a id="card-cases-link" href="#" target="_blank" rel="noopener" class="external-link">🩻 Ver Casos Clínicos ↗</a>
+              </div>
             </div>
           </div>
 
@@ -89,24 +99,104 @@
         </div>
       </section>
 
+      <!-- NOTES UPLOAD TAB -->
+      <section id="tab-notes" class="tab-panel">
+        <header class="panel-header">
+          <div>
+            <h2>Estudiar desde mis Apuntes</h2>
+            <p>Sube tus apuntes en PDF, Word (.docx) o texto para generar preguntas automáticas y encontrar casos y artículos en Radiopaedia.</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn secondary" id="btn-sample-notes">Cargar apuntes de ejemplo</button>
+            <button class="btn danger-outline hidden" id="btn-clear-notes-cards">Borrar tarjetas de apuntes</button>
+          </div>
+        </header>
+
+        <div class="notes-upload-grid">
+          <div class="upload-dropzone" id="upload-dropzone">
+            <input type="file" id="notes-file-input" accept=".pdf,.docx,.txt,.md,.csv" hidden />
+            <div class="dropzone-icon">📄</div>
+            <h3>Arrastra tu archivo aquí o haz clic para subir</h3>
+            <p class="muted">Soporta archivos <strong>PDF</strong>, <strong>Word (.docx)</strong>, <strong>TXT</strong> y <strong>Markdown (.md)</strong></p>
+            <span class="file-status" id="file-upload-status">Ningún archivo seleccionado</span>
+          </div>
+
+          <div class="notes-editor-box">
+            <div class="editor-header">
+              <label for="notes-textarea">Contenido de tus apuntes (puedes pegar o editar aquí):</label>
+              <span class="muted small" id="notes-char-count">0 caracteres</span>
+            </div>
+            <textarea id="notes-textarea" rows="8" placeholder="Pega aquí tus apuntes de clase...&#10;Ejemplo:&#10;Colecistitis aguda: Engrosamiento de pared vesicular > 3 mm, líquido pericolecístico y signo de Murphy ecográfico positivo.&#10;&#10;Hematoma epidural: Colección hiperdensa biconvexa (lenticular) en TC de cráneo que no cruza suturas, asociada a arteria meníngea media."></textarea>
+            <div class="notes-actions">
+              <button class="btn primary" id="btn-process-notes">✨ Generar Preguntas y Buscar en Radiopaedia</button>
+              <button class="btn secondary" id="btn-clear-textarea">Limpiar texto</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- GENERATED RESULTS -->
+        <div id="notes-results-area" class="notes-results hidden">
+          <!-- RADIOPAEDIA TOPICS FROM NOTES -->
+          <div class="results-section">
+            <div class="section-title-row">
+              <div>
+                <h3>🔎 Casos y Artículos en Radiopaedia detectados en tus apuntes</h3>
+                <p class="muted small">Traducimos automáticamente los términos médicos al inglés para encontrar resultados exactos en Radiopaedia.org.</p>
+              </div>
+            </div>
+            <div class="rp-topics-grid" id="notes-rp-topics"></div>
+          </div>
+
+          <!-- GENERATED QUESTIONS PREVIEW -->
+          <div class="results-section">
+            <div class="section-title-row">
+              <div>
+                <h3>🧠 Preguntas generadas de tus apuntes (<span id="gen-count">0</span>)</h3>
+                <p class="muted small">Revisa las tarjetas extraídas y agrégalas para practicar en Flashcards o en el Modo Quiz.</p>
+              </div>
+              <div class="header-actions">
+                <button class="btn secondary" id="btn-save-generated">💾 Guardar en Flashcards</button>
+                <button class="btn primary" id="btn-quiz-from-notes">🎯 Iniciar Quiz con mis apuntes →</button>
+              </div>
+            </div>
+            <div class="generated-cards-list" id="generated-cards-list"></div>
+          </div>
+        </div>
+      </section>
+
       <!-- QUIZ TAB -->
       <section id="tab-quiz" class="tab-panel">
         <header class="panel-header">
           <div>
             <h2>Modo Quiz</h2>
-            <p>Pon a prueba tu diagnóstico diferencial con casos de alto rendimiento.</p>
+            <p>Pon a prueba tu diagnóstico diferencial con casos de alto rendimiento o con tus propios apuntes.</p>
           </div>
-          <div class="quiz-score">Aciertos: <strong id="quiz-score">0 / 0</strong></div>
+          <div class="header-actions">
+            <select id="quiz-source-filter">
+              <option value="all">Todas las tarjetas</option>
+              <option value="notes">📄 Solo mis apuntes</option>
+              <option value="Torax">Tórax</option>
+              <option value="Neuro">Neuro</option>
+              <option value="Abdomen">Abdomen</option>
+              <option value="Musculoesqueletico">Musculoesquelético</option>
+            </select>
+            <div class="quiz-score">Aciertos: <strong id="quiz-score">0 / 0</strong></div>
+          </div>
         </header>
 
         <div class="quiz-card" id="quiz-container">
           <div class="card-meta">
             <span class="badge" id="quiz-system">Sistema</span>
             <span class="badge modality" id="quiz-modality">Modalidad</span>
+            <span class="badge notes-tag hidden" id="quiz-notes-badge">De tus apuntes</span>
           </div>
           <h3 id="quiz-question">Pregunta...</h3>
           <div class="quiz-options" id="quiz-options"></div>
           <div class="quiz-feedback" id="quiz-feedback"></div>
+          <div class="quiz-footer-links hidden" id="quiz-rp-links">
+            <a id="quiz-article-link" href="#" target="_blank" rel="noopener" class="external-link">📘 Artículo en Radiopaedia ↗</a>
+            <a id="quiz-cases-link" href="#" target="_blank" rel="noopener" class="external-link">🩻 Casos en Radiopaedia ↗</a>
+          </div>
           <button class="btn primary hidden" id="btn-next-quiz">Siguiente pregunta →</button>
         </div>
       </section>
@@ -116,32 +206,45 @@
         <header class="panel-header">
           <div>
             <h2>Explorar Radiopaedia</h2>
-            <p>Busca casos y artículos directamente en Radiopaedia.org o consulta tu endpoint API.</p>
+            <p>Busca casos clínicos y artículos de revisión directamente en Radiopaedia.org (acepta español o inglés).</p>
           </div>
         </header>
 
         <div class="search-bar">
-          <input type="text" id="search-input" placeholder="Ej. pneumothorax, glioblastoma, appendicitis..." />
-          <select id="search-scope">
-            <option value="cases">Casos</option>
-            <option value="articles">Artículos</option>
-            <option value="all">Todo</option>
+          <input type="text" id="search-input" placeholder="Ej. colecistitis aguda, pneumothorax, glioblastoma..." />
+          <select id="search-modality">
+            <option value="">Todas las modalidades</option>
+            <option value="XR">Rayos X (XR)</option>
+            <option value="CT">Tomografía (CT)</option>
+            <option value="MRI">Resonancia (MRI)</option>
+            <option value="US">Ultrasonido (US)</option>
           </select>
-          <button class="btn primary" id="btn-search">Buscar en Radiopaedia</button>
+          <select id="search-scope">
+            <option value="all">Casos y Artículos</option>
+            <option value="cases">Solo Casos</option>
+            <option value="articles">Solo Artículos</option>
+          </select>
+          <button class="btn primary" id="btn-search">Buscar</button>
+        </div>
+
+        <div class="quick-topics" id="notes-topics-bar" style="display: none;">
+          <span>📄 De tus apuntes:</span>
+          <div id="notes-Topic-chips" class="chips-wrap"></div>
         </div>
 
         <div class="quick-topics">
-          <span>Temas rápidos:</span>
+          <span>Temas frecuentes:</span>
           <button class="chip" data-q="pneumothorax">Pneumothorax</button>
           <button class="chip" data-q="subdural hematoma">Subdural Hematoma</button>
           <button class="chip" data-q="pulmonary embolism">Pulmonary Embolism</button>
           <button class="chip" data-q="aortic dissection">Aortic Dissection</button>
           <button class="chip" data-q="appendicitis">Appendicitis</button>
+          <button class="chip" data-q="acute cholecystitis">Acute Cholecystitis</button>
         </div>
 
         <div class="explorer-grid" id="explorer-results">
           <div class="empty-state">
-            Escribe un término arriba para abrir la búsqueda en Radiopaedia o probar una consulta autenticada a la API.
+            Escribe una patología o signo radiológico (en español o inglés) arriba para abrir casos clínicos y artículos de referencia en Radiopaedia.org.
           </div>
         </div>
       </section>
@@ -150,8 +253,8 @@
       <section id="tab-oauth" class="tab-panel">
         <header class="panel-header">
           <div>
-            <h2>Configuración API &amp; OAuth 2.0</h2>
-            <p>Tu aplicación <strong>Radiopaedia Study Assistant</strong> ya está preconfigurada en el servidor local.</p>
+            <h2>Configuración API &amp; OAuth 2.0 (Opcional)</h2>
+            <p>Para estudiar con Flashcards, subir apuntes, usar el Quiz y buscar en Radiopaedia <strong>no necesitas configurar nada aquí</strong>.</p>
           </div>
         </header>
 
@@ -166,21 +269,20 @@
           </div>
           <div class="kv-row">
             <span>Estado:</span>
-            <strong id="oauth-state">Desconectado</strong>
+            <strong id="oauth-state">Modo Web Público</strong>
           </div>
 
           <hr />
 
-          <h3>1. Obtener código de autorización</h3>
-          <p class="muted">En tu página de aplicación de Radiopaedia, haz clic en el botón verde <strong>Authorize</strong> y copia el código generado.</p>
+          <h3>Conexión OAuth local (solo para subida institucional de casos)</h3>
+          <p class="muted">Si ejecutas el servidor Node.js localmente (<code>npm start</code>) con tus credenciales, puedes pegar tu código del botón verde <strong>Authorize</strong> de Radiopaedia:</p>
 
-          <h3>2. Canjear código por Access Token</h3>
           <div class="oauth-form">
-            <input type="text" id="oauth-code-input" placeholder="Pega aquí tu Authorization Code (ej. cc56cd14...)" />
+            <input type="text" id="oauth-code-input" placeholder="Authorization Code (opcional)" />
             <button class="btn primary" id="btn-exchange-code">Conectar OAuth</button>
             <button class="btn secondary" id="btn-refresh-token">Refrescar Token</button>
           </div>
-          <pre id="oauth-log" class="console-log">Esperando acción...</pre>
+          <pre id="oauth-log" class="console-log">Modo estudio activo — no requiere token OAuth.</pre>
         </div>
       </section>
     </main>
@@ -219,6 +321,9 @@
       </div>
     </div>
   </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="toast hidden"></div>
 
   <script src="app.js"></script>
 </body>
