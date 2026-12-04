@@ -234,14 +234,17 @@ document.querySelectorAll('.chip').forEach(ch => {
 
 // OAuth Status & Exchange
 async function refreshStatus() {
+  const pill = document.getElementById('api-status-pill');
+  const dot = pill.querySelector('.dot');
+  const txt = document.getElementById('api-status-text');
+  const stateEl = document.getElementById('oauth-state');
+  const clientIdEl = document.getElementById('oauth-client-id');
+
   try {
-    const res = await fetch('/api/status');
+    const res = await fetch('./api/status');
+    if (!res.ok) throw new Error('static_host');
     const data = await res.json();
-    document.getElementById('oauth-client-id').textContent = data.clientId;
-    const pill = document.getElementById('api-status-pill');
-    const dot = pill.querySelector('.dot');
-    const txt = document.getElementById('api-status-text');
-    const stateEl = document.getElementById('oauth-state');
+    clientIdEl.textContent = data.clientId || 'No configurado en entorno';
 
     if (data.connected) {
       dot.className = 'dot online';
@@ -250,12 +253,17 @@ async function refreshStatus() {
       stateEl.style.color = '#22c55e';
     } else {
       dot.className = 'dot offline';
-      txt.textContent = 'OAuth sin conectar';
-      stateEl.textContent = 'Desconectado';
+      txt.textContent = 'Servidor local activo';
+      stateEl.textContent = 'Servidor listo (sin token OAuth aún)';
       stateEl.style.color = '#f59e0b';
     }
   } catch (e) {
-    console.error(e);
+    // Running as static public web app (e.g., GitHub Pages)
+    dot.className = 'dot online';
+    txt.textContent = 'Modo Web Público';
+    clientIdEl.textContent = 'Modo estático (sin servidor OAuth)';
+    stateEl.textContent = 'Versión pública web activa (Flashcards, Quiz y Búsqueda habilitados)';
+    stateEl.style.color = '#38bdf8';
   }
 }
 
@@ -263,23 +271,39 @@ document.getElementById('btn-exchange-code').addEventListener('click', async () 
   const code = document.getElementById('oauth-code-input').value.trim();
   const log = document.getElementById('oauth-log');
   log.textContent = 'Intercambiando código con Radiopaedia...';
-  const res = await fetch('/api/oauth/exchange', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ code })
-  });
-  const data = await res.json();
-  log.textContent = JSON.stringify(data, null, 2);
-  refreshStatus();
+  try {
+    const res = await fetch('./api/oauth/exchange', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code })
+    });
+    if (!res.ok && res.status === 404) {
+      log.textContent = 'Nota: El intercambio OAuth requiere el servidor Node.js (npm start) para proteger el Client Secret. Todas las funciones de estudio funcionan directamente aquí.';
+      return;
+    }
+    const data = await res.json();
+    log.textContent = JSON.stringify(data, null, 2);
+    refreshStatus();
+  } catch (err) {
+    log.textContent = 'Error de red o modo estático activo.';
+  }
 });
 
 document.getElementById('btn-refresh-token').addEventListener('click', async () => {
   const log = document.getElementById('oauth-log');
   log.textContent = 'Refrescando token...';
-  const res = await fetch('/api/oauth/refresh', { method: 'POST' });
-  const data = await res.json();
-  log.textContent = JSON.stringify(data, null, 2);
-  refreshStatus();
+  try {
+    const res = await fetch('./api/oauth/refresh', { method: 'POST' });
+    if (!res.ok && res.status === 404) {
+      log.textContent = 'Nota: Disponible al ejecutar con servidor Node.js (npm start).';
+      return;
+    }
+    const data = await res.json();
+    log.textContent = JSON.stringify(data, null, 2);
+    refreshStatus();
+  } catch (err) {
+    log.textContent = 'Modo estático activo.';
+  }
 });
 
 // Init
