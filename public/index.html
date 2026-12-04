@@ -104,7 +104,7 @@
         <header class="panel-header">
           <div>
             <h2>Estudiar desde mis Apuntes</h2>
-            <p>Sube tus apuntes en PDF, Word (.docx) o texto para generar preguntas automáticas y encontrar casos y artículos en Radiopaedia.</p>
+            <p>Sube tus apuntes en PDF, Word (.docx) o texto para generar preguntas variadas a tu medida.</p>
           </div>
           <div class="header-actions">
             <button class="btn secondary" id="btn-sample-notes">Cargar apuntes de ejemplo</button>
@@ -126,9 +126,32 @@
               <label for="notes-textarea">Contenido de tus apuntes (puedes pegar o editar aquí):</label>
               <span class="muted small" id="notes-char-count">0 caracteres</span>
             </div>
-            <textarea id="notes-textarea" rows="8" placeholder="Pega aquí tus apuntes de clase...&#10;Ejemplo:&#10;Colecistitis aguda: Engrosamiento de pared vesicular > 3 mm, líquido pericolecístico y signo de Murphy ecográfico positivo.&#10;&#10;Hematoma epidural: Colección hiperdensa biconvexa (lenticular) en TC de cráneo que no cruza suturas, asociada a arteria meníngea media."></textarea>
+            <textarea id="notes-textarea" rows="8" placeholder="Pega aquí tus apuntes de cualquier tema...&#10;Ejemplo:&#10;Colecistitis aguda: Engrosamiento de pared vesicular > 3 mm, líquido pericolecístico y signo de Murphy ecográfico positivo.&#10;&#10;Hematoma epidural: Colección hiperdensa biconvexa (lenticular) en TC de cráneo que no cruza suturas, asociada a arteria meníngea media."></textarea>
+
+            <div class="notes-options-bar">
+              <div class="option-group">
+                <label for="notes-question-count">Cantidad de preguntas:</label>
+                <select id="notes-question-count">
+                  <option value="auto" selected>Automático (variado)</option>
+                  <option value="5">5 preguntas</option>
+                  <option value="10">10 preguntas</option>
+                  <option value="15">15 preguntas</option>
+                  <option value="20">20 preguntas</option>
+                  <option value="30">30 preguntas</option>
+                  <option value="custom">Número personalizado...</option>
+                </select>
+                <input type="number" id="notes-custom-count" class="custom-count-input hidden" min="1" max="80" value="12" title="Número exacto de preguntas" />
+              </div>
+
+              <label class="checkbox-toggle" for="opt-search-radiopaedia">
+                <input type="checkbox" id="opt-search-radiopaedia" />
+                <span>🔎 Buscar también casos y artículos en Radiopaedia <em>(opcional)</em></span>
+              </label>
+            </div>
+
             <div class="notes-actions">
-              <button class="btn primary" id="btn-process-notes">✨ Generar Preguntas y Buscar en Radiopaedia</button>
+              <button class="btn primary" id="btn-process-notes">✨ Generar Preguntas</button>
+              <button class="btn secondary hidden" id="btn-regenerate-notes">🔄 Variar preguntas</button>
               <button class="btn secondary" id="btn-clear-textarea">Limpiar texto</button>
             </div>
           </div>
@@ -136,8 +159,8 @@
 
         <!-- GENERATED RESULTS -->
         <div id="notes-results-area" class="notes-results hidden">
-          <!-- RADIOPAEDIA TOPICS FROM NOTES -->
-          <div class="results-section">
+          <!-- RADIOPAEDIA TOPICS FROM NOTES (OPTIONAL) -->
+          <div class="results-section hidden" id="notes-rp-section">
             <div class="section-title-row">
               <div>
                 <h3>🔎 Casos y Artículos en Radiopaedia detectados en tus apuntes</h3>
@@ -152,7 +175,7 @@
             <div class="section-title-row">
               <div>
                 <h3>🧠 Preguntas generadas de tus apuntes (<span id="gen-count">0</span>)</h3>
-                <p class="muted small">Revisa las tarjetas extraídas y agrégalas para practicar en Flashcards o en el Modo Quiz.</p>
+                <p class="muted small">Incluye preguntas variadas (identificación de concepto, hallazgos clave y completar datos). Revisa y agrégalas para practicar.</p>
               </div>
               <div class="header-actions">
                 <button class="btn secondary" id="btn-save-generated">💾 Guardar en Flashcards</button>

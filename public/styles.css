@@ -324,6 +324,59 @@ kbd { background: var(--surface-2); padding: 2px 6px; border-radius: 4px; border
   flex-wrap: wrap;
 }
 
+.notes-options-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 14px;
+}
+
+.option-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text);
+  flex-wrap: wrap;
+}
+
+.custom-count-input {
+  width: 76px;
+  padding: 7px 10px;
+}
+
+.checkbox-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text);
+  cursor: pointer;
+  user-select: none;
+}
+
+.checkbox-toggle input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.checkbox-toggle em {
+  color: var(--muted);
+  font-style: normal;
+}
+
+.badge.qtype-tag {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fcd34d;
+}
+
 .notes-results {
   display: flex;
   flex-direction: column;
